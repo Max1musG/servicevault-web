@@ -1,4 +1,4 @@
- export default function PrivacyPolicy() {
+export default function PrivacyPolicy() {
   return (
     <main style={styles.container}>
       <p style={styles.brand}>ServiceVault</p>
