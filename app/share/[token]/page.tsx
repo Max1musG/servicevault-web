@@ -12,6 +12,7 @@ type ServiceRecord = {
   cost: number;
   service_date: string;
   notes: string;
+  mileage: number | null;
   receipt_url: string | null;
 };
 
@@ -51,6 +52,16 @@ export default async function SharePage({
     .order("service_date", { ascending: false })
     .returns<ServiceRecord[]>();
 
+  const totalCost = records?.reduce((sum, r) => sum + (r.cost ?? 0), 0) ?? 0;
+  const recordCount = records?.length ?? 0;
+  const latestMileage = records
+    ?.filter((r) => r.mileage)
+    .sort((a, b) => (b.mileage ?? 0) - (a.mileage ?? 0))[0]?.mileage;
+
+  function formatUK(dateStr: string) {
+    return dateStr.split("-").reverse().join("/");
+  }
+
   return (
     <main style={styles.container}>
       <div style={styles.header}>
@@ -62,6 +73,25 @@ export default async function SharePage({
           <p style={styles.reg}>{vehicle.registration}</p>
         )}
         <p style={styles.verified}>✓ Verified service history</p>
+      </div>
+
+      <div style={styles.statsRow}>
+        <div style={styles.statCard}>
+          <p style={styles.statValue}>{recordCount}</p>
+          <p style={styles.statLabel}>Records</p>
+        </div>
+        <div style={styles.statCard}>
+          <p style={styles.statValue}>£{totalCost.toFixed(0)}</p>
+          <p style={styles.statLabel}>Total spent</p>
+        </div>
+        {latestMileage && (
+          <div style={styles.statCard}>
+            <p style={styles.statValue}>
+              {latestMileage.toLocaleString()}
+            </p>
+            <p style={styles.statLabel}>Last mileage</p>
+          </div>
+        )}
       </div>
 
       {!records || records.length === 0 ? (
@@ -87,7 +117,10 @@ export default async function SharePage({
                 </div>
                 <p style={styles.cardSub}>
                   {record.garage_name ? `${record.garage_name} · ` : ""}
-                  {record.service_date}
+                  {formatUK(record.service_date)}
+                  {record.mileage
+                    ? ` · ${record.mileage.toLocaleString()} mi`
+                    : ""}
                 </p>
                 {record.notes && (
                   <p style={styles.cardNotes}>{record.notes}</p>
@@ -97,6 +130,10 @@ export default async function SharePage({
           ))}
         </div>
       )}
+
+      <p style={styles.footer}>
+        Shared via ServiceVault · servicevault-web.vercel.app
+      </p>
     </main>
   );
 }
@@ -107,9 +144,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     margin: "0 auto",
     padding: "40px 20px",
     fontFamily: "system-ui, sans-serif",
+    backgroundColor: "#fff",
   },
   header: {
-    marginBottom: 32,
+    marginBottom: 24,
     paddingBottom: 24,
     borderBottom: "1px solid #eee",
   },
@@ -125,6 +163,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontSize: 26,
     fontWeight: 700,
     margin: 0,
+    color: "#111",
   },
   reg: {
     fontSize: 14,
@@ -137,6 +176,32 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontWeight: 600,
     marginTop: 12,
   },
+  statsRow: {
+    display: "flex",
+    gap: 12,
+    marginBottom: 28,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: "#f9f9f9",
+    border: "1px solid #eee",
+    borderRadius: 10,
+    padding: "12px 16px",
+    textAlign: "center",
+  } as React.CSSProperties,
+  statValue: {
+    fontSize: 20,
+    fontWeight: 700,
+    color: "#111",
+    margin: 0,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: "#999",
+    marginTop: 4,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+  } as React.CSSProperties,
   empty: {
     color: "#666",
   },
@@ -172,10 +237,12 @@ const styles: { [key: string]: React.CSSProperties } = {
   cardTitle: {
     fontSize: 16,
     fontWeight: 600,
+    color: "#111",
   },
   cardCost: {
     fontSize: 15,
     fontWeight: 600,
+    color: "#111",
   },
   cardSub: {
     fontSize: 13,
@@ -187,5 +254,13 @@ const styles: { [key: string]: React.CSSProperties } = {
     color: "#888",
     marginTop: 8,
     fontStyle: "italic",
+  },
+  footer: {
+    fontSize: 11,
+    color: "#bbb",
+    textAlign: "center",
+    marginTop: 40,
+    paddingTop: 16,
+    borderTop: "1px solid #eee",
   },
 };
